@@ -1,0 +1,119 @@
+# Home theater scripts: receiver over RS-232 (onkyo_serial), projector over
+# the network (epson). Used by the Theater dashboard's virtual remote.
+
+script:
+  theater_on:
+    alias: "Theater: On"
+    icon: mdi:projector
+    mode: single
+    sequence:
+      - action: media_player.turn_on
+        target:
+          entity_id: media_player.onkyo_receiver
+      - wait_template: "{{ is_state('media_player.onkyo_receiver', 'on') }}"
+        timeout: "00:00:10"
+        continue_on_timeout: true
+      - action: media_player.turn_on
+        target:
+          entity_id: media_player.projector
+      - action: media_player.select_source
+        target:
+          entity_id: media_player.onkyo_receiver
+        data:
+          source: "DVD"
+
+  theater_off:
+    alias: "Theater: Off"
+    icon: mdi:projector-off
+    mode: single
+    sequence:
+      - action: media_player.turn_off
+        target:
+          entity_id: media_player.projector
+      - action: media_player.turn_off
+        target:
+          entity_id: media_player.onkyo_receiver
+
+  theater_toggle:
+    alias: "Theater: Toggle"
+    icon: mdi:power
+    mode: single
+    sequence:
+      - if:
+          - condition: state
+            entity_id: media_player.projector
+            state: "on"
+        then:
+          - action: script.theater_off
+        else:
+          - action: script.theater_on
+
+  theater_volume:
+    alias: "Theater: Volume"
+    icon: mdi:volume-high
+    mode: queued
+    max: 10
+    fields:
+      direction:
+        description: "up or down"
+        example: "up"
+        required: true
+        selector:
+          select:
+            options: ["up", "down"]
+      steps:
+        description: "How many 0.5 volume steps to send"
+        example: 2
+        default: 2
+        selector:
+          number:
+            min: 1
+            max: 20
+    sequence:
+      - repeat:
+          count: "{{ steps | default(2) | int }}"
+          sequence:
+            - action: "media_player.volume_{{ direction }}"
+              target:
+                entity_id: media_player.onkyo_receiver
+
+  theater_mute:
+    alias: "Theater: Mute"
+    icon: mdi:volume-mute
+    mode: single
+    sequence:
+      - action: media_player.volume_mute
+        target:
+          entity_id: media_player.onkyo_receiver
+        data:
+          is_volume_muted: "{{ not state_attr('media_player.onkyo_receiver', 'is_volume_muted') }}"
+
+  theater_input:
+    alias: "Theater: Input"
+    icon: mdi:video-input-hdmi
+    mode: single
+    fields:
+      input:
+        description: "Receiver input to select"
+        example: "DVD"
+        required: true
+        selector:
+          select:
+            options:
+              - "DVD"
+              - "VCR/DVR"
+              - "CBL/SAT"
+              - "GAME/TV"
+              - "AUX"
+              - "TAPE"
+              - "PHONO"
+              - "CD"
+              - "FM"
+              - "AM"
+              - "MULTI CH"
+    sequence:
+      - action: media_player.select_source
+        target:
+          entity_id: media_player.onkyo_receiver
+        data:
+          source: "{{ input }}"

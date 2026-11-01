@@ -1,0 +1,11 @@
+send_command:
+  target:
+    entity:
+      integration: onkyo_serial
+      domain: media_player
+  fields:
+    command:
+      required: true
+      example: "LMDMOVIE"
+      selector:
+        text:

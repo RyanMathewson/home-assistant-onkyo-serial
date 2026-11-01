@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Onkyo receiver on RS-232",
+        "data": {
+          "port": "Serial port",
+          "model": "Receiver model (optional)"
+        },
+        "data_description": {
+          "port": "Choose the RS-232 adapter, not a Zigbee or Z-Wave stick. /dev/serial/by-id paths stay the same after a reboot."
+        }
+      }
+    },
+    "error": {
+      "port_not_found": "That port does not exist on this system. If Home Assistant runs in Docker, the adapter must be passed through to the container."
+    },
+    "abort": {
+      "already_configured": "This port is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Receiver settings",
+        "data": {
+          "sources": "Inputs",
+          "sound_modes": "Listening modes",
+          "volume_max_raw": "Top of the volume slider (raw value)",
+          "volume_zero_db_raw": "Raw value the receiver displays as 0 dB"
+        },
+        "data_description": {
+          "sources": "One CODE=Name per line, using the two-character SLI code. Remove a line to hide that input.",
+          "sound_modes": "One CODE=Name per line, using the two-character LMD code. Availability depends on the incoming signal.",
+          "volume_max_raw": "The slider's 100%. This stops a dragged slider from reaching full volume.",
+          "volume_zero_db_raw": "Only affects the receiver_volume attribute. Calculate it as raw value minus displayed dB."
+        }
+      }
+    },
+    "error": {
+      "invalid_map": "Every line must be CODE=Name with a two-character code, without duplicates, and at least one line is required."
+    }
+  },
+  "services": {
+    "send_command": {
+      "name": "Send command",
+      "description": "Sends an ISCP command to the receiver, without the !1 prefix.",
+      "fields": {
+        "command": {
+          "name": "Command",
+          "description": "For example LMDMOVIE."
+        }
+      }
+    }
+  }
+}
