@@ -49,6 +49,10 @@ A single `devices:` mapping can be enough, but it may go stale if the adapter is
 
 ### HACS
 
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=RyanMathewson&repository=home-assistant-onkyo-serial&category=integration)
+
+Or add it by hand:
+
 1. In HACS, open the menu and choose **Custom repositories**.
 2. Add `https://github.com/RyanMathewson/home-assistant-onkyo-serial` with the type **Integration**.
 3. Download **Onkyo Serial (RS-232)** and restart Home Assistant.
