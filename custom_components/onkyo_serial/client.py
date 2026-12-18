@@ -4,6 +4,10 @@ Observed on a TX-SR806: commands end in CR, replies end in 0x1A only and can
 arrive split across reads. In standby the receiver answers PWR and AMT queries
 but not MVL or SLI. Input changes from the remote or front panel are not
 reported, so the input is polled while the receiver is on.
+
+The subwoofer level (SWL) is a sign and one hex digit in whole dB, -F to +C,
+with 00 for zero. The receiver steps by 0.5 dB but reports +11.5 as +B. It does
+not answer the TFR tone commands, for reading or setting.
 """
 
 from __future__ import annotations
@@ -24,7 +28,28 @@ FULL_REFRESH_EVERY = 12  # polls
 SILENCE_LIMIT = 30  # seconds with no reply before reconnecting
 RECONNECT_DELAY = 5  # seconds
 CLOSE_TIMEOUT = 2  # seconds
-QUERIES = ("PWRQSTN", "MVLQSTN", "AMTQSTN", "SLIQSTN", "LMDQSTN")
+QUERIES = ("PWRQSTN", "MVLQSTN", "AMTQSTN", "SLIQSTN", "LMDQSTN", "SWLQSTN")
+SUBWOOFER_MIN = -15  # dB
+SUBWOOFER_MAX = 12  # dB
+
+
+def parse_level(value: str) -> int:
+    """Parse a level such as +C, -F or 00 into whole dB."""
+    if value == "00":
+        return 0
+    if len(value) != 2 or value[0] not in "+-":
+        raise ValueError(f"Not a level: {value}")
+    level = int(value[1], 16)
+    return -level if value[0] == "-" else level
+
+
+def format_level(level: int) -> str:
+    """Format whole dB as a level such as +C, -F or 00."""
+    if not -15 <= level <= 15:
+        raise ValueError(f"Level out of range: {level}")
+    if level == 0:
+        return "00"
+    return f"{'+' if level > 0 else '-'}{abs(level):X}"
 
 
 class OnkyoClient:
@@ -38,6 +63,7 @@ class OnkyoClient:
         self.muted: bool | None = None
         self.source_code: str | None = None
         self.listening_mode: str | None = None
+        self.subwoofer_level: int | None = None
         self._listeners: list[Callable[[], None]] = []
         self._queue: asyncio.Queue[str] = asyncio.Queue()
         self._last_rx = 0.0
@@ -161,6 +187,7 @@ class OnkyoClient:
             self.muted,
             self.source_code,
             self.listening_mode,
+            self.subwoofer_level,
         )
         if command == "PWR" and value in ("00", "01"):
             self.power = value == "01"
@@ -180,12 +207,18 @@ class OnkyoClient:
             self.listening_mode = value
             # A listening-mode change often means the input changed.
             self._queue.put_nowait("SLIQSTN")
+        elif command == "SWL":
+            try:
+                self.subwoofer_level = parse_level(value)
+            except ValueError:
+                return
         after = (
             self.power,
             self.volume_raw,
             self.muted,
             self.source_code,
             self.listening_mode,
+            self.subwoofer_level,
         )
         if after != before:
             self._notify()

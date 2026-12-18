@@ -53,7 +53,10 @@ class FrameTests(unittest.TestCase):
         client._handle_frame(b"!1PWR00\x1a")
         self.assertEqual(queued(client), [])
         client._handle_frame(b"!1PWR01\x1a")
-        self.assertEqual(queued(client), ["MVLQSTN", "AMTQSTN", "SLIQSTN", "LMDQSTN"])
+        self.assertEqual(
+            queued(client),
+            ["MVLQSTN", "AMTQSTN", "SLIQSTN", "LMDQSTN", "SWLQSTN"],
+        )
         client._handle_frame(b"!1PWR01\x1a")
         self.assertEqual(queued(client), [])
 
@@ -79,6 +82,22 @@ class FrameTests(unittest.TestCase):
         client._handle_frame(b"!1LMD0C\x1a")
         self.assertEqual(client.listening_mode, "0C")
         self.assertEqual(queued(client), ["SLIQSTN"])
+
+    def test_subwoofer_level(self):
+        client = make_client()
+        client._handle_frame(b"!1SWL+C\x1a")
+        self.assertEqual(client.subwoofer_level, 12)
+        client._handle_frame(b"!1SWL-F\x1a")
+        self.assertEqual(client.subwoofer_level, -15)
+        client._handle_frame(b"!1SWL00\x1a")
+        self.assertEqual(client.subwoofer_level, 0)
+        self.assertEqual(len(client.changes), 3)
+
+    def test_bad_subwoofer_level_is_ignored(self):
+        client = make_client()
+        client._handle_frame(b"!1SWL+C\x1a")
+        client._handle_frame(b"!1SWLZZ\x1a")
+        self.assertEqual(client.subwoofer_level, 12)
 
     def test_not_available_changes_nothing(self):
         client = make_client()
@@ -259,3 +278,26 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LevelTests(unittest.TestCase):
+    def test_round_trip(self):
+        for level in range(-15, 16):
+            self.assertEqual(
+                client_module.parse_level(client_module.format_level(level)), level
+            )
+
+    def test_format(self):
+        self.assertEqual(client_module.format_level(12), "+C")
+        self.assertEqual(client_module.format_level(-15), "-F")
+        self.assertEqual(client_module.format_level(0), "00")
+        self.assertEqual(client_module.format_level(1), "+1")
+
+    def test_format_out_of_range(self):
+        with self.assertRaises(ValueError):
+            client_module.format_level(16)
+
+    def test_parse_rejects_garbage(self):
+        for value in ("C", "+", "+CC", "1C", "+G"):
+            with self.assertRaises(ValueError):
+                client_module.parse_level(value)

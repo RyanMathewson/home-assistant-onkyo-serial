@@ -52,5 +52,12 @@
         }
       }
     }
+  },
+  "entity": {
+    "number": {
+      "subwoofer_level": {
+        "name": "Subwoofer level"
+      }
+    }
   }
 }

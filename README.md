@@ -24,6 +24,8 @@ A `media_player` entity with:
 - Automatic reconnection after a restart, a reboot, or a lost adapter or cable
 - A `send_command` action for any other ISCP command
 
+A `number` entity for the subwoofer level, from -15 to +12 dB.
+
 ## Requirements
 
 - A USB-to-RS-232 adapter on the Home Assistant host. A straight-through cable worked on the TX-SR806. If your receiver doesn't answer, try a null-modem adapter.
@@ -83,6 +85,13 @@ To find a code, change the setting with the original remote and read the entity'
 - The `receiver_volume` attribute shows the receiver's dB value. The receiver reports whole numbers, so at -39.5 it may read -40.0.
 - The slider's cap does not limit the step commands or the original remote.
 
+## Subwoofer level
+
+- The receiver steps by 0.5 dB but reports and accepts whole dB only. At +11.5 it reports +11, and Home Assistant can only set whole numbers.
+- The level is checked about once a minute, so a change from the remote can take up to a minute to appear.
+- The entity is unavailable while the receiver is in standby.
+- The TX-SR806 does not offer bass or treble over RS-232. It ignored `TFRQSTN`, `TFRB+4` and `TFRBUP`.
+
 ## Sending other commands
 
 ```yaml
@@ -101,6 +110,7 @@ Leave off the `!1` prefix and the terminator. On the TX-SR806, `LMDMOVIE`, `LMDM
 - Input changes from the remote or front panel are not reported, so the integration polls the input every 5 seconds while the receiver is on. Other changes are reported at once.
 - In standby the receiver doesn't answer volume or input queries.
 - Any volume change also unmutes the receiver.
+- Subwoofer levels are `SWL` plus a sign and one hex digit, such as `SWL+C` for +12 and `SWL-F` for -15.
 - The listening modes available depend on the incoming signal and the input. A refused mode changes nothing and shows no error.
 - Each input appears to remember its own listening mode.
 - Selecting Pure Audio turns off the display and video circuitry, leaving only HDMI video.

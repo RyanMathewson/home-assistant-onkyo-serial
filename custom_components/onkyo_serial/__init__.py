@@ -8,11 +8,11 @@ from homeassistant.core import HomeAssistant
 
 from .client import OnkyoClient
 
-PLATFORMS = [Platform.MEDIA_PLAYER]
+PLATFORMS = [Platform.MEDIA_PLAYER, Platform.NUMBER]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Open the port in the background and set up the entity."""
+    """Open the port in the background and set up the entities."""
     client = OnkyoClient(entry.data[CONF_PORT])
     entry.runtime_data = client
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -22,7 +22,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload the entity. Home Assistant cancels the connection task."""
+    """Unload the entities. Home Assistant cancels the connection task."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
