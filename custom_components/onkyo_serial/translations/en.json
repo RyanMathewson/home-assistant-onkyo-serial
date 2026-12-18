@@ -57,6 +57,33 @@
     "number": {
       "subwoofer_level": {
         "name": "Subwoofer level"
+      },
+      "center_level": {
+        "name": "Center level"
+      }
+    },
+    "select": {
+      "late_night": {
+        "name": "Late Night",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "high": "High",
+          "auto": "Auto"
+        }
+      },
+      "dimmer": {
+        "name": "Display dimmer",
+        "state": {
+          "bright": "Bright",
+          "dim": "Dim",
+          "dark": "Dark"
+        }
+      }
+    },
+    "switch": {
+      "re_eq": {
+        "name": "Re-EQ"
       }
     }
   }

@@ -55,7 +55,17 @@ class FrameTests(unittest.TestCase):
         client._handle_frame(b"!1PWR01\x1a")
         self.assertEqual(
             queued(client),
-            ["MVLQSTN", "AMTQSTN", "SLIQSTN", "LMDQSTN", "SWLQSTN"],
+            [
+                "MVLQSTN",
+                "AMTQSTN",
+                "SLIQSTN",
+                "LMDQSTN",
+                "SWLQSTN",
+                "CTLQSTN",
+                "LTNQSTN",
+                "RASQSTN",
+                "DIMQSTN",
+            ],
         )
         client._handle_frame(b"!1PWR01\x1a")
         self.assertEqual(queued(client), [])
@@ -92,6 +102,36 @@ class FrameTests(unittest.TestCase):
         client._handle_frame(b"!1SWL00\x1a")
         self.assertEqual(client.subwoofer_level, 0)
         self.assertEqual(len(client.changes), 3)
+
+    def test_center_level(self):
+        client = make_client()
+        client._handle_frame(b"!1CTL-C\x1a")
+        self.assertEqual(client.center_level, -12)
+        self.assertIsNone(client.subwoofer_level)
+        client._handle_frame(b"!1CTL00\x1a")
+        self.assertEqual(client.center_level, 0)
+
+    def test_late_night(self):
+        client = make_client()
+        client._handle_frame(b"!1LTN00\x1a")
+        self.assertEqual(client.late_night, "00")
+        client._handle_frame(b"!1LTN02\x1a")
+        self.assertEqual(client.late_night, "02")
+
+    def test_re_eq(self):
+        client = make_client()
+        client._handle_frame(b"!1RAS01\x1a")
+        self.assertIs(client.re_eq, True)
+        client._handle_frame(b"!1RAS00\x1a")
+        self.assertIs(client.re_eq, False)
+        client._handle_frame(b"!1RAS07\x1a")
+        self.assertIs(client.re_eq, False)
+
+    def test_dimmer(self):
+        client = make_client()
+        client._handle_frame(b"!1DIM01\x1a")
+        self.assertEqual(client.dimmer, "01")
+        self.assertEqual(len(client.changes), 1)
 
     def test_bad_subwoofer_level_is_ignored(self):
         client = make_client()

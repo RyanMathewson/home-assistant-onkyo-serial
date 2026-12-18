@@ -6,8 +6,11 @@ but not MVL or SLI. Input changes from the remote or front panel are not
 reported, so the input is polled while the receiver is on.
 
 The subwoofer level (SWL) is a sign and one hex digit in whole dB, -F to +C,
-with 00 for zero. The receiver steps by 0.5 dB but reports +11.5 as +B. It does
-not answer the TFR tone commands, for reading or setting.
+with 00 for zero. The receiver steps by 0.5 dB but reports +11.5 as +B. The
+center level (CTL) uses the same format, -C to +C. The receiver does not answer
+the TFR tone commands, for reading or setting.
+
+Late Night (LTN), Re-EQ (RAS) and the dimmer (DIM) are two-digit codes.
 """
 
 from __future__ import annotations
@@ -28,9 +31,22 @@ FULL_REFRESH_EVERY = 12  # polls
 SILENCE_LIMIT = 30  # seconds with no reply before reconnecting
 RECONNECT_DELAY = 5  # seconds
 CLOSE_TIMEOUT = 2  # seconds
-QUERIES = ("PWRQSTN", "MVLQSTN", "AMTQSTN", "SLIQSTN", "LMDQSTN", "SWLQSTN")
+QUERIES = (
+    "PWRQSTN",
+    "MVLQSTN",
+    "AMTQSTN",
+    "SLIQSTN",
+    "LMDQSTN",
+    "SWLQSTN",
+    "CTLQSTN",
+    "LTNQSTN",
+    "RASQSTN",
+    "DIMQSTN",
+)
 SUBWOOFER_MIN = -15  # dB
 SUBWOOFER_MAX = 12  # dB
+CENTER_MIN = -12  # dB
+CENTER_MAX = 12  # dB
 
 
 def parse_level(value: str) -> int:
@@ -64,6 +80,10 @@ class OnkyoClient:
         self.source_code: str | None = None
         self.listening_mode: str | None = None
         self.subwoofer_level: int | None = None
+        self.center_level: int | None = None
+        self.late_night: str | None = None
+        self.re_eq: bool | None = None
+        self.dimmer: str | None = None
         self._listeners: list[Callable[[], None]] = []
         self._queue: asyncio.Queue[str] = asyncio.Queue()
         self._last_rx = 0.0
@@ -172,6 +192,20 @@ class OnkyoClient:
                 if self.power:
                     self._queue.put_nowait("SLIQSTN")
 
+    def _snapshot(self) -> tuple:
+        return (
+            self.power,
+            self.volume_raw,
+            self.muted,
+            self.source_code,
+            self.listening_mode,
+            self.subwoofer_level,
+            self.center_level,
+            self.late_night,
+            self.re_eq,
+            self.dimmer,
+        )
+
     def _handle_frame(self, frame: bytes) -> None:
         text = frame.rstrip(TERMINATOR).decode("ascii", errors="ignore")
         start = text.rfind("!1")
@@ -181,14 +215,7 @@ class OnkyoClient:
         # N/A means the value is not available right now, not that it changed.
         if value == "N/A":
             return
-        before = (
-            self.power,
-            self.volume_raw,
-            self.muted,
-            self.source_code,
-            self.listening_mode,
-            self.subwoofer_level,
-        )
+        before = self._snapshot()
         if command == "PWR" and value in ("00", "01"):
             self.power = value == "01"
             if self.power and before[0] is not True:
@@ -207,18 +234,20 @@ class OnkyoClient:
             self.listening_mode = value
             # A listening-mode change often means the input changed.
             self._queue.put_nowait("SLIQSTN")
-        elif command == "SWL":
+        elif command in ("SWL", "CTL"):
             try:
-                self.subwoofer_level = parse_level(value)
+                level = parse_level(value)
             except ValueError:
                 return
-        after = (
-            self.power,
-            self.volume_raw,
-            self.muted,
-            self.source_code,
-            self.listening_mode,
-            self.subwoofer_level,
-        )
-        if after != before:
+            if command == "SWL":
+                self.subwoofer_level = level
+            else:
+                self.center_level = level
+        elif command == "LTN" and len(value) == 2:
+            self.late_night = value
+        elif command == "RAS" and value in ("00", "01"):
+            self.re_eq = value == "01"
+        elif command == "DIM" and len(value) == 2:
+            self.dimmer = value
+        if self._snapshot() != before:
             self._notify()
