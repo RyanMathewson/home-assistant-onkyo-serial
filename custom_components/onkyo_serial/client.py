@@ -31,6 +31,9 @@ FULL_REFRESH_EVERY = 12  # polls
 SILENCE_LIMIT = 30  # seconds with no reply before reconnecting
 RECONNECT_DELAY = 5  # seconds
 CLOSE_TIMEOUT = 2  # seconds
+# A command for send_command: three capitals, then a parameter such as QSTN,
+# 1A, N/A or +C. The + is for levels like SWL+C.
+COMMAND_PATTERN = r"^[A-Z0-9]{3}[A-Za-z0-9/+-]{1,10}\Z"
 QUERIES = (
     "PWRQSTN",
     "MVLQSTN",

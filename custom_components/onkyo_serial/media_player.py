@@ -19,7 +19,7 @@ from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .client import OnkyoClient
+from .client import COMMAND_PATTERN, OnkyoClient
 from .const import (
     CONF_MODEL,
     CONF_SOUND_MODES,
@@ -45,9 +45,7 @@ async def async_setup_entry(
     platform.async_register_entity_service(
         "send_command",
         {
-            vol.Required("command"): vol.All(
-                cv.string, vol.Match(r"^[A-Z0-9]{3}[A-Za-z0-9/-]{1,10}$")
-            )
+            vol.Required("command"): vol.All(cv.string, vol.Match(COMMAND_PATTERN))
         },
         "async_send_command",
     )

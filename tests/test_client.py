@@ -341,3 +341,14 @@ class LevelTests(unittest.TestCase):
         for value in ("C", "+", "+CC", "1C", "+G"):
             with self.assertRaises(ValueError):
                 client_module.parse_level(value)
+
+
+class CommandPatternTests(unittest.TestCase):
+    def test_accepts(self):
+        for command in ("LMDMOVIE", "AMTTG", "SWL+C", "CTL-3", "SWL00", "MVL2A"):
+            self.assertRegex(command, client_module.COMMAND_PATTERN)
+
+    def test_rejects(self):
+        bad = ("!1PWR01", "pwr01", "PWR", "PWR 01", "PWR01\r", "PWR01\n", "SWL+C;")
+        for command in bad:
+            self.assertNotRegex(command, client_module.COMMAND_PATTERN)

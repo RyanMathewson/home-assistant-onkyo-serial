@@ -30,7 +30,7 @@ Entities for audio settings, available while the receiver is on:
 |---|---|---|
 | Subwoofer level | `number` | -15 to +12 dB |
 | Center level | `number` | -12 to +12 dB |
-| Late Night | `select` | Off, Low, High, Auto (Dolby only) |
+| Late Night | `select` | Off, Low, High, Auto (Dolby TrueHD only) |
 | Re-EQ | `switch` | On or off |
 | Display dimmer | `select` | Bright, Dim, Dark |
 
@@ -98,6 +98,9 @@ To find a code, change the setting with the original remote and read the entity'
 - The receiver steps the subwoofer and center levels by 0.5 dB but reports and accepts whole dB only. At +11.5 it reports +11, and Home Assistant can only set whole numbers.
 - The settings are checked about once a minute, so a change from the remote can take up to a minute to appear.
 - The entities are unavailable while the receiver is in standby.
+- The subwoofer and center levels are temporary adjustments. When the receiver goes to standby they return to the levels in its speaker setup menu. To change the level for good, use that menu.
+- Late Night returns to Off at standby. Re-EQ and the dimmer keep their settings.
+- Late Night Auto is only for Dolby TrueHD. With any other signal the receiver refuses it and keeps the current setting.
 - The commands come from Onkyo's ISCP spec, version 1.15. Audyssey Dynamic EQ, Dynamic Volume and Music Optimizer got no reply on the TX-SR806.
 - The TX-SR806 does not offer bass or treble over RS-232. It ignored `TFRQSTN`, `TFRB+4` and `TFRBUP`.
 
