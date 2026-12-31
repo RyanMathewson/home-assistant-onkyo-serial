@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import os
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -19,13 +19,12 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
-    SelectSelector,
-    SelectSelectorConfig,
-    SelectSelectorMode,
+    SerialPortSelector,
     TextSelector,
     TextSelectorConfig,
 )
 
+from .client import async_test_port
 from .const import (
     CONF_MODEL,
     CONF_SOUND_MODES,
@@ -40,25 +39,7 @@ from .const import (
 )
 from .mapping import format_map, parse_map
 
-BY_ID = "/dev/serial/by-id"
-
-
-def _list_ports() -> list[str]:
-    """Return serial ports, stable by-id paths first."""
-    try:
-        by_id = sorted(os.path.join(BY_ID, name) for name in os.listdir(BY_ID))
-    except OSError:
-        by_id = []
-    resolved = {os.path.realpath(path) for path in by_id}
-    try:
-        devices = sorted(
-            f"/dev/{name}"
-            for name in os.listdir("/dev")
-            if name.startswith(("ttyUSB", "ttyACM"))
-        )
-    except OSError:
-        devices = []
-    return by_id + [path for path in devices if path not in resolved]
+_LOGGER = logging.getLogger(__name__)
 
 
 class OnkyoSerialConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -81,21 +62,18 @@ class OnkyoSerialConfigFlow(ConfigFlow, domain=DOMAIN):
             port = user_input[CONF_PORT]
             await self.async_set_unique_id(port)
             self._abort_if_unique_id_configured()
-            if await self.hass.async_add_executor_job(os.path.exists, port):
+            try:
+                await async_test_port(port)
+            except Exception:  # noqa: BLE001 - serial backends raise various types
+                _LOGGER.warning("Cannot open %s", port, exc_info=True)
+                errors["base"] = "cannot_open_port"
+            else:
                 return self.async_create_entry(title="Onkyo Receiver", data=user_input)
-            errors["base"] = "port_not_found"
-        ports = await self.hass.async_add_executor_job(_list_ports)
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_PORT): SelectSelector(
-                        SelectSelectorConfig(
-                            options=ports,
-                            custom_value=True,
-                            mode=SelectSelectorMode.DROPDOWN,
-                        )
-                    ),
+                    vol.Required(CONF_PORT): SerialPortSelector(),
                     vol.Optional(CONF_MODEL, default=""): TextSelector(),
                 }
             ),

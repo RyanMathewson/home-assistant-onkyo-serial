@@ -8,12 +8,12 @@
           "model": "Receiver model (optional)"
         },
         "data_description": {
-          "port": "Choose the RS-232 adapter, not a Zigbee or Z-Wave stick. /dev/serial/by-id paths stay the same after a reboot."
+          "port": "Choose the RS-232 adapter or ESPHome serial proxy port, not a Zigbee or Z-Wave stick. /dev/serial/by-id paths stay the same after a reboot."
         }
       }
     },
     "error": {
-      "port_not_found": "That port does not exist on this system. If Home Assistant runs in Docker, the adapter must be passed through to the container."
+      "cannot_open_port": "The port could not be opened. For a serial proxy, check that the ESPHome device is online. If Home Assistant runs in Docker, the adapter must be passed through to the container."
     },
     "abort": {
       "already_configured": "This port is already set up."
