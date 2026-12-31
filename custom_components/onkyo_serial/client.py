@@ -20,7 +20,7 @@ from collections.abc import Callable
 import logging
 import time
 
-import serial_asyncio_fast
+import serialx
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,6 +31,8 @@ FULL_REFRESH_EVERY = 12  # polls
 SILENCE_LIMIT = 30  # seconds with no reply before reconnecting
 RECONNECT_DELAY = 5  # seconds
 CLOSE_TIMEOUT = 2  # seconds
+OPEN_TIMEOUT = 10  # seconds
+BAUDRATE = 9600  # 8N1, the serialx default framing
 # A command for send_command: three capitals, then a parameter such as QSTN,
 # 1A, N/A or +C. The + is for levels like SWL+C.
 COMMAND_PATTERN = r"^[A-Z0-9]{3}[A-Za-z0-9/+-]{1,10}\Z"
@@ -69,6 +71,17 @@ def format_level(level: int) -> str:
     if level == 0:
         return "00"
     return f"{'+' if level > 0 else '-'}{abs(level):X}"
+
+
+async def async_test_port(port: str) -> None:
+    """Open and close the port, raising if it cannot be opened."""
+    async with asyncio.timeout(OPEN_TIMEOUT):
+        _, writer = await serialx.open_serial_connection(url=port, baudrate=BAUDRATE)
+    writer.close()
+    try:
+        await asyncio.wait_for(writer.wait_closed(), CLOSE_TIMEOUT)
+    except (OSError, TimeoutError):
+        pass
 
 
 class OnkyoClient:
@@ -125,12 +138,9 @@ class OnkyoClient:
             await asyncio.sleep(RECONNECT_DELAY)
 
     async def _session(self) -> None:
-        reader, writer = await serial_asyncio_fast.open_serial_connection(
+        reader, writer = await serialx.open_serial_connection(
             url=self.port,
-            baudrate=9600,
-            bytesize=8,
-            parity="N",
-            stopbits=1,
+            baudrate=BAUDRATE,
             xonxoff=False,
             rtscts=False,
             exclusive=True,

@@ -12,7 +12,7 @@ import types
 import unittest
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / "onkyo_serial"
-sys.modules.setdefault("serial_asyncio_fast", types.ModuleType("serial_asyncio_fast"))
+sys.modules.setdefault("serialx", types.ModuleType("serialx"))
 
 
 def load(name):
@@ -259,7 +259,7 @@ class SessionCloseTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(kwargs["exclusive"])
             return reader, writer
 
-        client_module.serial_asyncio_fast.open_serial_connection = fake_open
+        client_module.serialx.open_serial_connection = fake_open
         return reader
 
     async def test_port_fully_closed_when_connection_ends(self):
@@ -278,6 +278,29 @@ class SessionCloseTests(unittest.IsolatedAsyncioTestCase):
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         self.assertTrue(writer.closed_fully)
+
+
+class TestPortTests(unittest.IsolatedAsyncioTestCase):
+    async def test_port_opened_and_closed(self):
+        writer = FakeWriter()
+        opened = []
+
+        async def fake_open(**kwargs):
+            opened.append(kwargs["url"])
+            return asyncio.StreamReader(), writer
+
+        client_module.serialx.open_serial_connection = fake_open
+        await client_module.async_test_port("esphome-hass://esphome/id?port_name=x")
+        self.assertEqual(opened, ["esphome-hass://esphome/id?port_name=x"])
+        self.assertTrue(writer.closed_fully)
+
+    async def test_open_failure_is_raised(self):
+        async def fake_open(**kwargs):
+            raise FileNotFoundError(kwargs["url"])
+
+        client_module.serialx.open_serial_connection = fake_open
+        with self.assertRaises(FileNotFoundError):
+            await client_module.async_test_port("/dev/missing")
 
 
 class RecoveryTests(unittest.IsolatedAsyncioTestCase):

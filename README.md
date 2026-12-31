@@ -11,6 +11,7 @@ This is an unofficial project, not affiliated with or endorsed by Onkyo.
 | Model | Status |
 |---|---|
 | TX-SR806 | Tested on real hardware |
+| TX-SR805 | Connects and reports state; center level stayed unknown |
 
 Other Onkyo receivers from the same era use a similar command set, but they have not been tested. Inputs, listening modes and volume scaling may differ, and all of those can be changed in the integration's options. Please [open an issue](https://github.com/RyanMathewson/home-assistant-onkyo-serial/issues) to report whether your model works.
 
@@ -36,7 +37,7 @@ Entities for audio settings, available while the receiver is on:
 
 ## Requirements
 
-- A USB-to-RS-232 adapter on the Home Assistant host. A straight-through cable worked on the TX-SR806. If your receiver doesn't answer, try a null-modem adapter.
+- A USB-to-RS-232 adapter on the Home Assistant host, or an ESPHome serial proxy (see below). A straight-through cable worked on the TX-SR806. If your receiver doesn't answer, try a null-modem adapter.
 - Home Assistant 2026.10 or later. Only 2026.10 has been tested.
 
 ### Home Assistant in Docker
@@ -55,6 +56,10 @@ A single `devices:` mapping can be enough, but it may go stale if the adapter is
 
 **If you have other USB serial devices, such as a Zigbee stick:** `/dev/ttyUSB` numbers can swap between reboots once there is more than one adapter. Use `/dev/serial/by-id/` paths for all of them, including in other containers such as Zigbee2MQTT.
 
+### Over the network with an ESPHome serial proxy
+
+The receiver does not have to be next to Home Assistant. Serial ports shared by an ESPHome device through a [serial proxy](https://esphome.io/components/serial_proxy/), such as the RS-232 ports of the Home Assistant Connect AUX-2, appear in the port list once the device is set up in the ESPHome integration. If the receiver never replies, try the other position of the port's TX/RX switch.
+
 ## Installation
 
 ### HACS
@@ -69,7 +74,7 @@ Copy `custom_components/onkyo_serial` into your Home Assistant `custom_component
 
 ## Setup
 
-Go to **Settings > Devices & services > Add integration** and search for **Onkyo Serial**. Choose the serial port, and pick a `/dev/serial/by-id/` path if one is listed. Be careful to choose the RS-232 adapter rather than a Zigbee or Z-Wave stick.
+Go to **Settings > Devices & services > Add integration** and search for **Onkyo Serial**. Choose the serial port, and pick a `/dev/serial/by-id/` path if one is listed, or a serial proxy port. Be careful to choose the RS-232 adapter rather than a Zigbee or Z-Wave stick.
 
 The integration holds the port with an exclusive lock, so nothing else can use it at the same time. To test the port by hand, disable the integration first.
 
